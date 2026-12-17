@@ -73,10 +73,10 @@ const ELIGIBLE = new Set([
   'Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia', 'Finland',
   'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg',
   'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden',
-  'United Kingdom', 'Norway', 'Switzerland', 'Ukraine',
+  'United Kingdom', 'Norway', 'Switzerland', 'Ukraine', 'Turkey',
 ]);
 const INCLUDE = new Set([...ELIGIBLE,
-  'Russia', 'Belarus', 'Turkey', 'Moldova', 'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo',
+  'Russia', 'Belarus', 'Moldova', 'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo',
   'Albania', 'North Macedonia', 'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
   'Jersey', 'Guernsey', 'Isle of Man', 'N. Cyprus', 'Åland',
 ]);

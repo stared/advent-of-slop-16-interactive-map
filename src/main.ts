@@ -53,14 +53,6 @@ function smoothPath(points: Pt[]): string {
   return d;
 }
 
-function polylineLength(points: Pt[]): number {
-  let len = 0;
-  for (let i = 1; i < points.length; i++) {
-    len += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
-  }
-  return len;
-}
-
 /** A sagging overhead cable between two points, with its midpoint. */
 function sagCable(a: Pt, b: Pt): { d: string; mid: Pt } {
   const dx = b[0] - a[0];
@@ -129,17 +121,6 @@ const PLANT_ART: Record<PlantType, string> = {
     </g>`,
 };
 
-const TRAIN_ART = `
-  <rect x="1.5" y="3.5" width="33" height="10.5" rx="3" fill="currentColor" stroke="#2a2118" stroke-width="1.3"/>
-  <rect x="5.5" y="5.5" width="6" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
-  <rect x="14.5" y="5.5" width="6" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
-  <rect x="23.5" y="5.5" width="7.5" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
-  <path d="M30.5 8.2 L34 8.2" stroke="#fff8e7" stroke-width="1.2" stroke-linecap="round"/>
-  <circle cx="8.5" cy="14.4" r="2.4" fill="#2a2118"/>
-  <circle cx="8.5" cy="14.4" r=".9" fill="#fff8e7"/>
-  <circle cx="27.5" cy="14.4" r="2.4" fill="#2a2118"/>
-  <circle cx="27.5" cy="14.4" r=".9" fill="#fff8e7"/>`;
-
 const PYLON_ART = `
   <path d="M8 1 L5.2 19 M8 1 L10.8 19 M4.2 6 L11.8 6 M3 10 L13 10 M1.8 14 L14.2 14 M6.2 6 L9.8 10 M9.8 6 L6.2 10" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>`;
 
@@ -152,7 +133,7 @@ const BOAT_ART = `
 
 // ---------- helpers for text ----------
 
-const FRIENDS = new Set(['United Kingdom', 'Norway', 'Switzerland', 'Ukraine']);
+const FRIENDS = new Set(['United Kingdom', 'Norway', 'Switzerland', 'Ukraine', 'Turkey']);
 const MICROSTATES = new Set([
   'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
   'Jersey', 'Guernsey', 'Isle of Man',
@@ -164,10 +145,6 @@ const WEST_BALKANS = new Set([
 function countryStatus(c: Country): string {
   if (FRIENDS.has(c.full)) return 'EU + close partner';
   if (c.eligible) return 'EU member';
-  if (c.full === 'Russia') return 'left out on purpose';
-  if (c.full === 'Belarus') return 'not included';
-  if (c.full === 'Turkey') return 'not included';
-  if (c.full === 'Moldova') return 'not included';
   if (c.full === 'Åland') return 'part of Finland (EU)';
   if (c.full === 'N. Cyprus') return 'north Cyprus — not EU-administered';
   if (WEST_BALKANS.has(c.full)) return 'outside this map’s club';
@@ -207,10 +184,10 @@ const COUNTRY_NOTES: Record<string, string> = {
   Luxembourg: 'A tiny EU member: its railways are not shown on this main-line map.',
   Malta: 'A tiny EU island state with no railways on this map.',
   Cyprus: 'An EU island state with no railways on this map.',
-  Russia: 'Russia is left out on purpose: the map covers the EU and its close partners.',
-  Belarus: 'Belarus is not part of the EU-plus-friends set used here.',
-  Turkey: 'Türkiye is a NATO ally and EU candidate, but sits outside the EU-plus-friends set used here.',
-  Moldova: 'Moldova is an EU candidate, outside the set used here.',
+  Turkey: 'Türkiye’s high-speed lines link Istanbul with Eskişehir, Ankara, Konya and Sivas.',
+  Russia: 'Shown greyed for context.',
+  Belarus: 'Shown greyed for context.',
+  Moldova: 'Shown greyed for context.',
   Serbia: 'Serbia is outside the EU-plus-friends set used here.',
   'Bosnia and Herz.': 'Bosnia and Herzegovina is outside the EU-plus-friends set used here.',
   Montenegro: 'Montenegro is outside the EU-plus-friends set used here.',
@@ -241,7 +218,7 @@ const COUNTRY_FILL: Record<string, string> = {
   BEL: '#f9e8c5', DEU: '#f6e1b6', POL: '#f5dcab', CZE: '#f8e5bd', AUT: '#f3d9a8',
   CHE: '#f9e9c6', SVK: '#f6dfb1', HUN: '#f8e4b9', SVN: '#f5dba9', HRV: '#f9e6c1',
   ITA: '#f7e2b8', ROU: '#f4dcae', BGR: '#f8e5bc', GRC: '#f6e0b3', EST: '#f9e7c2',
-  LVA: '#f5dcaa', LTU: '#f7e3b9', UKR: '#f9e8c4', CYP: '#f4dcaa', MLT: '#f7e3b9',
+  LVA: '#f5dcaa', LTU: '#f7e3b9', UKR: '#f9e8c4', CYP: '#f4dcaa', MLT: '#f7e3b9', TUR: '#f8e5bc',
   LUX: '#f9e8c5', ALA: '#f3ddb2', NCY: '#f4dcaa',
 };
 const FALLBACK_FILL = '#f7e3b9';
@@ -314,14 +291,10 @@ function buildMapSvg(): string {
     return `<g class="grid-link ${g.kind}" data-kind="grid" data-id="${g.id}"><path class="grid-path" d="${d}"/><path class="grid-pulse" d="${d}"/>${icon}<path class="grid-hit" d="${d}"/></g>`;
   }).join('');
 
-  const routeMarkup = ROUTES.map((r, i) => {
+  const routeMarkup = ROUTES.map((r) => {
     const pts = r.cities.map(placeXY);
     const d = smoothPath(pts);
-    const len = polylineLength(pts);
-    const dur = Math.max(12, Math.min(60, len / 16));
-    const offset = (i * 3.7) % dur;
-    const train = `<g class="train" style="color:${r.color}"><animateMotion dur="${dur.toFixed(1)}s" begin="-${offset.toFixed(1)}s" repeatCount="indefinite" rotate="auto"><mpath href="#rail-${r.id}" xlink:href="#rail-${r.id}"/></animateMotion><use href="#train-icon" x="-18" y="-9" width="36" height="18"/></g>`;
-    return `<g class="route" data-kind="route" data-id="${r.id}" style="--c:${r.color}"><path id="rail-${r.id}" class="rail-casing" d="${d}"/><path class="rail-color" d="${d}"/><path class="rail-ties" d="${d}"/>${train}<path class="rail-hit" d="${d}"/></g>`;
+    return `<g class="route" data-kind="route" data-id="${r.id}" style="--c:${r.color}"><path class="rail-casing" d="${d}"/><path class="rail-color" d="${d}"/><path class="rail-ties" d="${d}"/><path class="rail-hit" d="${d}"/></g>`;
   }).join('');
 
   const plantMarkup = PLANTS.map((p) => {
@@ -360,7 +333,6 @@ function buildMapSvg(): string {
     <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="1.2" stdDeviation="1" flood-color="#3b2d1f" flood-opacity=".3"/>
     </filter>
-    <symbol id="train-icon" viewBox="0 0 36 18">${TRAIN_ART}</symbol>
     <symbol id="pylon-icon" viewBox="0 0 16 20">${PYLON_ART}</symbol>
     <symbol id="bolt-icon" viewBox="0 0 12 16">${BOLT_ART}</symbol>
     ${(['nuclear', 'hydro', 'wind', 'solar', 'fossil'] as PlantType[]).map((t) => `<symbol id="plant-${t}" viewBox="0 0 32 32">${PLANT_ART[t]}</symbol>`).join('')}
@@ -436,12 +408,12 @@ function placeGridIcons(svg: SVGSVGElement): void {
       if (box.x < 6 || box.y < 6 || box.x + w > MAP_W - 6 || box.y + h > MAP_H - 6) continue;
       let overlap = 0;
       for (const b of blocked) overlap += overlapArea(box, b, 1);
-      for (const b of placed) overlap += overlapArea(box, b, 1) * 1.5;
+      for (const b of placed) overlap += overlapArea(box, b, 1) * 4;
       const cost = overlap * 40 + Math.abs(t - 0.5) * len; // clean beats central
       if (best === null || cost < best.cost) best = { px: pt.x, py: pt.y, cost, overlap };
     }
 
-    if (best === null) {
+    if (best === null || best.overlap > 120) {
       icon.style.display = 'none';
       continue;
     }
@@ -462,7 +434,7 @@ function panelMarkup(): string {
     <header class="panel-head">
       <div class="kicker">DAY 16 · CARTOON ATLAS</div>
       <h1>Europe, <em>railed</em> &amp; <em>wired</em></h1>
-      <p class="lede">Real main-line trains, cross-border power links and big power plants — drawn like a sticker book. EU + friends only; Russia left out.</p>
+      <p class="lede">Real main-line railways, cross-border power links and big power plants — drawn like a sticker book. EU plus close partners (UK, Norway, Switzerland, Ukraine, Türkiye).</p>
     </header>
 
     <div class="layer-bar" role="group" aria-label="Map layers">
@@ -470,7 +442,6 @@ function panelMarkup(): string {
       <button class="layer-btn" data-layer="grid" aria-pressed="true"><i class="dot dot-grid"></i>Grid</button>
       <button class="layer-btn" data-layer="plants" aria-pressed="true"><i class="dot dot-plant"></i>Plants</button>
       <button class="layer-btn" data-layer="labels" aria-pressed="true"><i class="dot dot-label"></i>Labels</button>
-      <button class="layer-btn" data-layer="trains" aria-pressed="true"><i class="dot dot-train"></i>Trains</button>
     </div>
 
     <div class="info-wrap">
@@ -641,7 +612,7 @@ function app(): void {
         <span class="info-chip big-star">✦</span>
         <div><h2>Pick a route, a plant or a power link</h2><div class="sub">Hover for a quick look; click for the story.</div></div>
       </div>
-      <p>Every line here is a real main corridor, simplified for a cartoon. Greyed-out countries are outside the EU-plus-friends club.</p>
+      <p>Every line here is a real main corridor, simplified for a cartoon. Grey countries are shown for context only.</p>
       <div class="info-actions">
         <button class="mini-btn" id="random-btn" type="button">✦ Surprise me</button>
       </div>`;
@@ -704,7 +675,6 @@ function app(): void {
     grid: 'hide-grid',
     plants: 'hide-plants',
     labels: 'hide-labels',
-    trains: 'hide-trains',
   };
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.layer-btn')) {
     btn.addEventListener('click', () => {

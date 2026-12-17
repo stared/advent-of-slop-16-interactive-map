@@ -181,7 +181,6 @@ body {
 .dot-grid { background: #ffc93c; border: 1px solid #c39b22; }
 .dot-plant { background: #8b5cf6; }
 .dot-label { background: #5a4633; }
-.dot-train { background: #0ea5e9; }
 
 .info-card {
   background: var(--cream2);
@@ -575,10 +574,6 @@ body {
   stroke-width: 6.8;
 }
 
-.train {
-  pointer-events: none;
-}
-
 /* power grid */
 
 .grid-link {
@@ -733,10 +728,6 @@ body {
 
 .map.hide-labels .layer-labels,
 .map.hide-labels .layer-city-labels {
-  display: none;
-}
-
-.map.hide-trains .train {
   display: none;
 }
 

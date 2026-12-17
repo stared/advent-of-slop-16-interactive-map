@@ -188,7 +188,13 @@ export const PLACES: Record<string, Place> = {
   tirana: { name: 'Tirana', lon: 19.82, lat: 41.32, city: true, context: true },
   chisinau: { name: 'Chișinău', lon: 28.86, lat: 47.01, city: true, context: true },
   minsk: { name: 'Minsk', lon: 27.56, lat: 53.9, city: true, context: true },
-  istanbul: { name: 'İstanbul', lon: 28.98, lat: 41.01, city: true, context: true },
+  istanbul: { name: 'İstanbul', lon: 28.98, lat: 41.01, city: true, label: true, dx: 5, dy: 9, anchor: 'start' },
+  ankara: { name: 'Ankara', lon: 32.85, lat: 39.93, city: true, capital: true, label: true, dx: 5, dy: 9, anchor: 'start' },
+  edirne: { name: 'Edirne', lon: 26.56, lat: 41.68, city: true },
+  eskisehir: { name: 'Eskişehir', lon: 30.52, lat: 39.78, city: true },
+  konya: { name: 'Konya', lon: 32.49, lat: 37.87, city: true },
+  sivas: { name: 'Sivas', lon: 37.02, lat: 39.75, city: true },
+  izmir: { name: 'İzmir', lon: 27.14, lat: 38.42, city: true, label: true, dx: 5, dy: -7, anchor: 'start' },
 };
 
 export type Route = {
@@ -278,6 +284,12 @@ export const ROUTES: Route[] = [
   { id: 'zagreb-rijeka', name: 'Zagreb–Rijeka', tag: 'Main line', color: '#fb923c', cities: ['zagreb', 'rijeka'], desc: 'Croatia’s line to the Kvarner coast.' },
   { id: 'ljubljana-zagreb', name: 'Ljubljana–Zagreb', tag: 'InterCity', color: '#10b981', cities: ['ljubljana', 'zagreb'], desc: 'Short link between Slovenia and Croatia.' },
   { id: 'budapest-zagreb', name: 'Budapest–Zagreb', tag: 'InterCity', color: '#f472b6', cities: ['budapest', 'zagreb'], desc: 'Danube–Adriatic intercity link.' },
+  // --- Türkiye ---
+  { id: 'tr-istanbul-ankara', name: 'Yüksek Hızlı Tren · İstanbul–Ankara', tag: 'High-speed', color: '#e11d48', cities: ['istanbul', 'eskisehir', 'ankara'], desc: 'Türkiye’s busiest high-speed line, about 4h30 from Istanbul to Ankara.' },
+  { id: 'tr-ankara-konya', name: 'Yüksek Hızlı Tren · Ankara–Konya', tag: 'High-speed', color: '#f59e0b', cities: ['ankara', 'konya'], desc: 'High-speed link from the capital to Konya, about 1h30.' },
+  { id: 'tr-istanbul-edirne', name: 'İstanbul–Edirne–Sofia', tag: 'Main line', color: '#fb7185', cities: ['istanbul', 'edirne', 'sofia'], desc: 'The Thracian main line towards the Bulgarian border and Sofia.' },
+  { id: 'tr-ankara-sivas', name: 'Yüksek Hızlı Tren · Ankara–Sivas', tag: 'High-speed', color: '#ef4444', cities: ['ankara', 'sivas'], desc: 'The eastbound high-speed line towards Sivas.' },
+  { id: 'tr-izmir-ankara', name: 'İzmir–Ankara main line', tag: 'Main line', color: '#e879f9', cities: ['izmir', 'ankara'], desc: 'The classic Anatolian main line from the Aegean coast to the capital.' },
 ];
 
 export type GridLink = {
@@ -341,6 +353,12 @@ export const GRID_LINKS: GridLink[] = [
   { id: 'no-se', name: 'Norway–Sweden', kind: 'ac', from: 'oslo', to: 'stockholm', gw: '400 kV', desc: 'Norway–Sweden 400 kV interconnections.' },
   { id: 'ee-lv', name: 'Estonia–Latvia', kind: 'ac', from: 'tallinn', to: 'riga', gw: '330 kV', desc: 'Estonia–Latvia 330 kV lines.' },
   { id: 'lv-lt', name: 'Latvia–Lithuania', kind: 'ac', from: 'riga', to: 'vilnius', gw: '330 kV', desc: 'Latvia–Lithuania 330 kV lines.' },
+  // Türkiye
+  { id: 'tr-bg', name: 'Turkey–Bulgaria lines', kind: 'ac', from: 'edirne', to: 'plovdiv', gw: '400 kV', desc: '400 kV lines across the Thracian border into Bulgaria.' },
+  { id: 'tr-gr', name: 'Turkey–Greece lines', kind: 'ac', from: 'edirne', to: 'thessaloniki', gw: '400 kV', desc: '400 kV interconnection linking the Turkish and Greek grids.' },
+  { id: 'tr-anatolia', name: 'Anatolian 400 kV corridor', kind: 'ac', from: 'istanbul', to: 'ankara', gw: '400 kV', desc: 'Main east–west transmission corridor across Anatolia.' },
+  { id: 'tr-ankara-konya', name: 'Ankara–Konya 400 kV link', kind: 'ac', from: 'ankara', to: 'konya', gw: '400 kV', desc: 'Interior 400 kV line between the capital and Konya.' },
+  { id: 'tr-aegean', name: 'İzmir–Ankara 400 kV link', kind: 'ac', from: 'izmir', to: 'ankara', gw: '400 kV', desc: 'West Anatolian 400 kV link.' },
 ];
 
 export type PlantType = 'nuclear' | 'hydro' | 'wind' | 'solar' | 'fossil';
@@ -397,8 +415,12 @@ export const PLANTS: Plant[] = [
   // Fossil
   { id: 'belchatow', name: 'Bełchatów', type: 'fossil', lon: 18.4, lat: 51.8, cap: '~4.9 GW', desc: 'Europe’s largest coal-fired power plant.' },
   { id: 'pembroke', name: 'Pembroke', type: 'fossil', lon: -4.9, lat: 51.7, cap: '2.0 GW', desc: 'A big gas-fired power station on the Welsh coast.' },
-  { id: 'maritsa', name: 'Maritsa Iztok 2', type: 'fossil', lon: 25.7, lat: 41.4, cap: '1.6 GW', desc: 'The biggest lignite plant in Bulgaria.' },
+  { id: 'maritsa', name: 'Maritsa Iztok 2', type: 'fossil', lon: 25.0, lat: 41.2, cap: '1.6 GW', desc: 'The biggest lignite plant in Bulgaria.' },
   { id: 'rovinari', name: 'Rovinari', type: 'fossil', lon: 22.3, lat: 44.7, cap: '~1.3 GW', desc: 'A lignite plant in Romania’s Gorj region.' },
+  { id: 'akkuyu', name: 'Akkuyu', type: 'nuclear', lon: 32.6, lat: 36.4, cap: '~4.8 GW planned', desc: 'Türkiye’s first nuclear power plant, on the Mediterranean coast at Mersin.' },
+  { id: 'ilisu', name: 'Ilısu Dam', type: 'hydro', lon: 41.8, lat: 37.5, cap: '1.2 GW', desc: 'A large dam on the Tigris in south-eastern Türkiye.' },
+  { id: 'karapinar', name: 'Karapınar solar', type: 'solar', lon: 33.5, lat: 37.7, cap: '~1.3 GW', desc: 'One of Türkiye’s largest solar parks, on the Konya plain.' },
+  { id: 'afsin', name: 'Afşin-Elbistan', type: 'fossil', lon: 36.9, lat: 38.1, cap: '~1.4 GW', desc: 'A large lignite-fired plant in south-eastern Türkiye.' },
 ];
 export const COUNTRY_LABELS: { name: string; lon: number; lat: number }[] = [
   { name: 'PORTUGAL', lon: -8.1, lat: 39.4 },
@@ -426,12 +448,12 @@ export const COUNTRY_LABELS: { name: string; lon: number; lat: number }[] = [
   { name: 'LITHUANIA', lon: 22.0, lat: 56.2 },
   { name: 'UKRAINE', lon: 32.3, lat: 48.7 },
   { name: 'CYPRUS', lon: 33.2, lat: 35.2 },
+  { name: 'TÜRKIYE', lon: 34.8, lat: 40.5 },
 ];
 
 export const CONTEXT_LABELS: { name: string; lon: number; lat: number }[] = [
-  { name: 'RUSSIA — NOT INCLUDED', lon: 38.0, lat: 56.0 },
+  { name: 'RUSSIA', lon: 38.0, lat: 56.0 },
   { name: 'BELARUS', lon: 26.0, lat: 53.5 },
-  { name: 'TÜRKIYE', lon: 33.2, lat: 39.6 },
   { name: 'MOLDOVA', lon: 27.8, lat: 47.9 },
 ];
 
@@ -443,5 +465,5 @@ export const SEA_LABELS: { text: string; lon: number; lat: number; rotate?: numb
   { text: 'BLACK SEA', lon: 34.5, lat: 43.0, rotate: -12 },
   { text: 'BAY OF BISCAY', lon: -4.5, lat: 45.2, rotate: 55 },
   { text: 'ADRIATIC SEA', lon: 14.2, lat: 42.8, rotate: -38 },
-  { text: 'AEGEAN SEA', lon: 25.4, lat: 38.4, rotate: -20 },
+  { text: 'AEGEAN SEA', lon: 25.4, lat: 36.1, rotate: -20 },
 ];

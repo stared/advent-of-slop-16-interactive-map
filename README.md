@@ -1,6 +1,6 @@
 # Interactive Map — Advent of AI Slop, Day 16
 
-A cartoon SVG atlas of Europe: real main-line railway corridors, cross-border power links and big power plants, drawn like a sticker book. EU plus close partners (UK, Norway, Switzerland, Ukraine) are coloured; Russia and other neighbours are greyed out. Hover for a quick label, click a route, plant or cable for the story, toggle layers, or press **Surprise me**. Trains run along the rails.
+A cartoon SVG atlas of Europe: real main-line railway corridors, cross-border power links and big power plants, drawn like a sticker book. EU plus close partners (UK, Norway, Switzerland, Ukraine, Türkiye) are coloured; other neighbours are greyed out for context. Hover for a quick label, click a route, plant or cable for the story, toggle layers, or press **Surprise me**.
 
 ## Sources
 
