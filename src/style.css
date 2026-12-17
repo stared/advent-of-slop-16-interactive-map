@@ -169,25 +169,19 @@ body {
   text-decoration: line-through;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.swatch {
   flex: none;
-  display: inline-block;
+  width: 18px;
+  height: 10px;
+  display: block;
 }
-
-.dot-rail { background: #d63f5c; }
-.dot-grid { background: #ffc93c; border: 1px solid #c39b22; }
-.dot-plant { background: #8b5cf6; }
-.dot-label { background: #5a4633; }
 
 .info-card {
   background: var(--cream2);
   border: 1px solid #d8c8a5;
   border-radius: 13px;
   padding: 12px 13px;
-  min-height: 142px;
+  min-height: 126px;
 }
 
 .info-head {
@@ -301,8 +295,8 @@ body {
 /* ---------- legend ---------- */
 
 .legend {
-  margin-top: 12px;
-  padding-top: 11px;
+  margin-top: 9px;
+  padding-top: 8px;
   border-top: 1px dashed var(--line);
 }
 
@@ -311,6 +305,13 @@ body {
   font-weight: 800;
   letter-spacing: 1.6px;
   text-transform: uppercase;
+  color: #7a5b36;
+  margin-bottom: 5px;
+}
+
+.legend-note {
+  font-size: 10.5px;
+  line-height: 1.35;
   color: #7a5b36;
   margin-bottom: 5px;
 }
@@ -335,7 +336,7 @@ body {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
-  margin-top: 9px;
+  margin-top: 7px;
 }
 
 .legend-plant {

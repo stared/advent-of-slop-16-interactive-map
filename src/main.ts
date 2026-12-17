@@ -138,18 +138,18 @@ const MICROSTATES = new Set([
   'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
   'Jersey', 'Guernsey', 'Isle of Man',
 ]);
-const WEST_BALKANS = new Set([
+const CANDIDATES = new Set([
   'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo', 'Albania', 'North Macedonia',
 ]);
 
 function countryStatus(c: Country): string {
   if (FRIENDS.has(c.full)) return 'EU + close partner';
+  if (CANDIDATES.has(c.full)) return 'EU candidate / partner';
   if (c.eligible) return 'EU member';
   if (c.full === 'Åland') return 'part of Finland (EU)';
   if (c.full === 'N. Cyprus') return 'north Cyprus — not EU-administered';
-  if (WEST_BALKANS.has(c.full)) return 'outside this map’s club';
   if (MICROSTATES.has(c.full)) return 'microstate';
-  return 'outside this map’s club';
+  return 'shown greyed for context';
 }
 
 const COUNTRY_NOTES: Record<string, string> = {
@@ -188,18 +188,18 @@ const COUNTRY_NOTES: Record<string, string> = {
   Russia: 'Shown greyed for context.',
   Belarus: 'Shown greyed for context.',
   Moldova: 'Shown greyed for context.',
-  Serbia: 'Serbia is outside the EU-plus-friends set used here.',
-  'Bosnia and Herz.': 'Bosnia and Herzegovina is outside the EU-plus-friends set used here.',
-  Montenegro: 'Montenegro is outside the EU-plus-friends set used here.',
-  Kosovo: 'Kosovo is outside the EU-plus-friends set used here.',
-  Albania: 'Albania is outside the EU-plus-friends set used here.',
-  'North Macedonia': 'North Macedonia is outside the EU-plus-friends set used here.',
+  Serbia: 'Serbia’s main lines run from Belgrade to Novi Sad, Niš and the Montenegrin coast.',
+  'Bosnia and Herz.': 'Bosnia’s main rail line follows the Neretva valley from Sarajevo to Mostar and Ploče.',
+  Montenegro: 'The Belgrade–Bar railway crosses Montenegro’s mountains down to the Adriatic.',
+  Kosovo: 'Kosovo’s railway links Prishtina with Skopje and the wider region.',
+  Albania: 'Albania’s coastal line connects Tirana with Durrës and Shkodër.',
+  'North Macedonia': 'North Macedonia’s main line runs from Skopje south to Thessaloniki.',
   'Åland': 'An autonomous island region of Finland, inside the EU.',
   'N. Cyprus': 'The northern part of Cyprus, outside EU law in practice.',
 };
 
 function countryNote(c: Country): string {
-  return COUNTRY_NOTES[c.full] ?? 'Outside the EU-plus-friends set used on this map.';
+  return COUNTRY_NOTES[c.full] ?? 'Shown greyed for context.';
 }
 
 const PLANT_TYPE_LABEL: Record<PlantType, string> = {
@@ -219,6 +219,7 @@ const COUNTRY_FILL: Record<string, string> = {
   CHE: '#f9e9c6', SVK: '#f6dfb1', HUN: '#f8e4b9', SVN: '#f5dba9', HRV: '#f9e6c1',
   ITA: '#f7e2b8', ROU: '#f4dcae', BGR: '#f8e5bc', GRC: '#f6e0b3', EST: '#f9e7c2',
   LVA: '#f5dcaa', LTU: '#f7e3b9', UKR: '#f9e8c4', CYP: '#f4dcaa', MLT: '#f7e3b9', TUR: '#f8e5bc',
+  SRB: '#f6e0b3', BIH: '#f9e7c2', MNE: '#f5dcaa', KOS: '#f7e3b9', ALB: '#f8e5bc', MKD: '#f4dcae',
   LUX: '#f9e8c5', ALA: '#f3ddb2', NCY: '#f4dcaa',
 };
 const FALLBACK_FILL = '#f7e3b9';
@@ -434,14 +435,14 @@ function panelMarkup(): string {
     <header class="panel-head">
       <div class="kicker">DAY 16 · CARTOON ATLAS</div>
       <h1>Europe, <em>railed</em> &amp; <em>wired</em></h1>
-      <p class="lede">Real main-line railways, cross-border power links and big power plants — drawn like a sticker book. EU plus close partners (UK, Norway, Switzerland, Ukraine, Türkiye).</p>
+      <p class="lede">Real main-line railways, cross-border power links and big power plants — drawn like a sticker book. The EU, its close partners and the Western Balkans.</p>
     </header>
 
     <div class="layer-bar" role="group" aria-label="Map layers">
-      <button class="layer-btn" data-layer="rail" aria-pressed="true"><i class="dot dot-rail"></i>Rails</button>
-      <button class="layer-btn" data-layer="grid" aria-pressed="true"><i class="dot dot-grid"></i>Grid</button>
-      <button class="layer-btn" data-layer="plants" aria-pressed="true"><i class="dot dot-plant"></i>Plants</button>
-      <button class="layer-btn" data-layer="labels" aria-pressed="true"><i class="dot dot-label"></i>Labels</button>
+      <button class="layer-btn" data-layer="rail" aria-pressed="true"><svg class="swatch swatch-rail" viewBox="0 0 18 10" aria-hidden="true"><defs><linearGradient id="sw-rail" x1="0" x2="1"><stop offset="0" stop-color="#d63f5c"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path d="M1 5H17" stroke="#3b2d1f" stroke-width="5.4" opacity=".55" stroke-linecap="round"/><path d="M1 5H17" stroke="url(#sw-rail)" stroke-width="3.4" stroke-linecap="round"/><path d="M1 5H17" stroke="#fff8e7" stroke-width="3.4" stroke-dasharray="1 3"/></svg>Rails</button>
+      <button class="layer-btn" data-layer="grid" aria-pressed="true"><svg class="swatch swatch-grid" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5H17" stroke="#2f4052" stroke-width="1.7" opacity=".75"/><path d="M1 5H17" stroke="#ffc93c" stroke-width="2.4" stroke-dasharray="2.2 4" stroke-linecap="round"/></svg>Grid</button>
+      <button class="layer-btn" data-layer="plants" aria-pressed="true"><svg class="swatch swatch-plant" viewBox="0 0 18 10" aria-hidden="true"><circle cx="9" cy="5" r="4" fill="#fff8e7" stroke="#8b5cf6" stroke-width="1.3"/><circle cx="9" cy="5" r="1.4" fill="#8b5cf6"/></svg>Plants</button>
+      <button class="layer-btn" data-layer="labels" aria-pressed="true"><svg class="swatch swatch-label" viewBox="0 0 18 10" aria-hidden="true"><text x="9" y="8.2" text-anchor="middle" font-size="7" font-weight="800" fill="#5a4633">Aa</text></svg>Labels</button>
     </div>
 
     <div class="info-wrap">
@@ -450,13 +451,15 @@ function panelMarkup(): string {
 
     <div class="legend">
       <div class="legend-title">Key</div>
+      <div class="legend-note">Each corridor has its own colour so lines stay distinct.</div>
       <div class="legend-row">
         <svg viewBox="0 0 64 18" class="legend-line" aria-hidden="true">
+          <defs><linearGradient id="legend-rail" x1="0" x2="1"><stop offset="0" stop-color="#d63f5c"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
           <path d="M3 9 L61 9" stroke="#3b2d1f" stroke-width="7.5" opacity=".55" stroke-linecap="round"/>
-          <path d="M3 9 L61 9" stroke="#d63f5c" stroke-width="5.2" stroke-linecap="round"/>
+          <path d="M3 9 L61 9" stroke="url(#legend-rail)" stroke-width="5.2" stroke-linecap="round"/>
           <path d="M3 9 L61 9" stroke="#fff8e7" stroke-width="5.2" stroke-dasharray="1.2 7.5"/>
         </svg>
-        <span>Main railway — click for the route</span>
+        <span>Rail corridor — click for the route</span>
       </div>
       <div class="legend-row">
         <svg viewBox="0 0 64 18" class="legend-line" aria-hidden="true">

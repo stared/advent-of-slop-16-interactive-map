@@ -182,10 +182,19 @@ export const PLACES: Record<string, Place> = {
   kiel: { name: 'Kiel', lon: 10.13, lat: 54.32 },
   debrecen: { name: 'Debrecen', lon: 21.62, lat: 47.53 },
   // ---- cities in greyed-out countries (context only) ----
-  belgrade: { name: 'Belgrade', lon: 20.46, lat: 44.82, city: true, context: true },
-  sarajevo: { name: 'Sarajevo', lon: 18.41, lat: 43.86, city: true, context: true },
-  skopje: { name: 'Skopje', lon: 21.43, lat: 41.99, city: true, context: true },
-  tirana: { name: 'Tirana', lon: 19.82, lat: 41.32, city: true, context: true },
+  belgrade: { name: 'Belgrade', lon: 20.46, lat: 44.82, city: true, capital: true },
+  sarajevo: { name: 'Sarajevo', lon: 18.41, lat: 43.86, city: true, capital: true },
+  skopje: { name: 'Skopje', lon: 21.43, lat: 41.99, city: true, capital: true },
+  tirana: { name: 'Tirana', lon: 19.82, lat: 41.32, city: true, capital: true },
+  prishtina: { name: 'Prishtina', lon: 21.17, lat: 42.66, city: true, capital: true },
+  podgorica: { name: 'Podgorica', lon: 19.26, lat: 42.44, city: true, capital: true },
+  novi_sad: { name: 'Novi Sad', lon: 19.84, lat: 45.25, city: true },
+  nis: { name: 'Niš', lon: 21.9, lat: 43.32, city: true },
+  bar: { name: 'Bar', lon: 19.09, lat: 42.09, city: true },
+  mostar: { name: 'Mostar', lon: 17.81, lat: 43.35, city: true },
+  ploce: { name: 'Ploče', lon: 17.43, lat: 43.05, city: true },
+  durres: { name: 'Durrës', lon: 19.45, lat: 41.32, city: true },
+  shkoder: { name: 'Shkodër', lon: 19.5, lat: 42.07, city: true },
   chisinau: { name: 'Chișinău', lon: 28.86, lat: 47.01, city: true, context: true },
   minsk: { name: 'Minsk', lon: 27.56, lat: 53.9, city: true, context: true },
   istanbul: { name: 'İstanbul', lon: 28.98, lat: 41.01, city: true, label: true, dx: 5, dy: 9, anchor: 'start' },
@@ -290,6 +299,15 @@ export const ROUTES: Route[] = [
   { id: 'tr-istanbul-edirne', name: 'İstanbul–Edirne–Sofia', tag: 'Main line', color: '#fb7185', cities: ['istanbul', 'edirne', 'sofia'], desc: 'The Thracian main line towards the Bulgarian border and Sofia.' },
   { id: 'tr-ankara-sivas', name: 'Yüksek Hızlı Tren · Ankara–Sivas', tag: 'High-speed', color: '#ef4444', cities: ['ankara', 'sivas'], desc: 'The eastbound high-speed line towards Sivas.' },
   { id: 'tr-izmir-ankara', name: 'İzmir–Ankara main line', tag: 'Main line', color: '#e879f9', cities: ['izmir', 'ankara'], desc: 'The classic Anatolian main line from the Aegean coast to the capital.' },
+  // --- Western Balkans ---
+  { id: 'budapest-belgrade', name: 'Budapest–Novi Sad–Belgrade', tag: 'Main line', color: '#f472b6', cities: ['budapest', 'novi_sad', 'belgrade'], desc: 'The Danube corridor linking Hungary with Serbia’s capital.' },
+  { id: 'belgrade-nis-sofia', name: 'Belgrade–Niš–Sofia', tag: 'Balkan main line', color: '#fb7185', cities: ['belgrade', 'nis', 'sofia'], desc: 'The old Balkan trunk route from Belgrade through Niš to Sofia.' },
+  { id: 'belgrade-zagreb', name: 'Belgrade–Zagreb', tag: 'Main line', color: '#c084fc', cities: ['belgrade', 'zagreb'], desc: 'The main link between the Serbian and Croatian capitals.' },
+  { id: 'belgrade-bar', name: 'Belgrade–Podgorica–Bar', tag: 'Scenic', color: '#f59e0b', cities: ['belgrade', 'podgorica', 'bar'], desc: 'The Belgrade–Bar railway, crossing the mountains down to Montenegro’s coast.' },
+  { id: 'sarajevo-ploce', name: 'Sarajevo–Mostar–Ploče', tag: 'Main line', color: '#f97316', cities: ['sarajevo', 'mostar', 'ploce'], desc: 'Bosnia’s Neretva valley line down to the Adriatic at Ploče.' },
+  { id: 'skopje-thessaloniki', name: 'Skopje–Thessaloniki', tag: 'Main line', color: '#22d3ee', cities: ['skopje', 'thessaloniki'], desc: 'North Macedonia’s main line south to the Aegean.' },
+  { id: 'tirana-durres', name: 'Tirana–Durrës–Shkodër', tag: 'Main line', color: '#0ea5e9', cities: ['tirana', 'durres', 'shkoder'], desc: 'Albania’s coastal rail line from the capital to the port and the north.' },
+  { id: 'prishtina-skopje', name: 'Prishtina–Skopje', tag: 'Main line', color: '#e879f9', cities: ['prishtina', 'skopje'], desc: 'Kosovo’s main rail link south to North Macedonia.' },
 ];
 
 export type GridLink = {
@@ -359,6 +377,17 @@ export const GRID_LINKS: GridLink[] = [
   { id: 'tr-anatolia', name: 'Anatolian 400 kV corridor', kind: 'ac', from: 'istanbul', to: 'ankara', gw: '400 kV', desc: 'Main east–west transmission corridor across Anatolia.' },
   { id: 'tr-ankara-konya', name: 'Ankara–Konya 400 kV link', kind: 'ac', from: 'ankara', to: 'konya', gw: '400 kV', desc: 'Interior 400 kV line between the capital and Konya.' },
   { id: 'tr-aegean', name: 'İzmir–Ankara 400 kV link', kind: 'ac', from: 'izmir', to: 'ankara', gw: '400 kV', desc: 'West Anatolian 400 kV link.' },
+  // Western Balkans
+  { id: 'rs-hu', name: 'Serbia–Hungary lines', kind: 'ac', from: 'novi_sad', to: 'budapest', gw: '400 kV', desc: '400 kV lines from northern Serbia into Hungary.' },
+  { id: 'rs-hr', name: 'Serbia–Croatia lines', kind: 'ac', from: 'belgrade', to: 'zagreb', gw: '400 kV', desc: '400 kV lines between Serbia and Croatia.' },
+  { id: 'rs-ro', name: 'Serbia–Romania lines', kind: 'ac', from: 'belgrade', to: 'cluj', gw: '400 kV', desc: '400 kV lines across the eastern Balkans.' },
+  { id: 'rs-bg', name: 'Serbia–Bulgaria lines', kind: 'ac', from: 'nis', to: 'sofia', gw: '400 kV', desc: '400 kV lines from Niš into Bulgaria.' },
+  { id: 'rs-ba', name: 'Serbia–Bosnia lines', kind: 'ac', from: 'belgrade', to: 'sarajevo', gw: '400 kV', desc: '400 kV lines across the Drina valley.' },
+  { id: 'ba-hr', name: 'Bosnia–Croatia lines', kind: 'ac', from: 'mostar', to: 'split', gw: '400 kV', desc: '400 kV lines from Herzegovina to the Croatian coast.' },
+  { id: 'rs-me', name: 'Serbia–Montenegro lines', kind: 'ac', from: 'belgrade', to: 'podgorica', gw: '400 kV', desc: '400 kV interconnection into Montenegro.' },
+  { id: 'mk-gr', name: 'North Macedonia–Greece lines', kind: 'ac', from: 'skopje', to: 'thessaloniki', gw: '400 kV', desc: '400 kV lines linking North Macedonia with Greece.' },
+  { id: 'al-gr', name: 'Albania–Greece lines', kind: 'ac', from: 'tirana', to: 'thessaloniki', gw: '400 kV', desc: '400 kV interconnection from Albania into Greece.' },
+  { id: 'xk-rs', name: 'Kosovo–Serbia lines', kind: 'ac', from: 'prishtina', to: 'nis', gw: '400 kV', desc: '400 kV lines linking Kosovo with Serbia.' },
 ];
 
 export type PlantType = 'nuclear' | 'hydro' | 'wind' | 'solar' | 'fossil';
@@ -416,11 +445,12 @@ export const PLANTS: Plant[] = [
   { id: 'belchatow', name: 'Bełchatów', type: 'fossil', lon: 18.4, lat: 51.8, cap: '~4.9 GW', desc: 'Europe’s largest coal-fired power plant.' },
   { id: 'pembroke', name: 'Pembroke', type: 'fossil', lon: -4.9, lat: 51.7, cap: '2.0 GW', desc: 'A big gas-fired power station on the Welsh coast.' },
   { id: 'maritsa', name: 'Maritsa Iztok 2', type: 'fossil', lon: 25.0, lat: 41.2, cap: '1.6 GW', desc: 'The biggest lignite plant in Bulgaria.' },
-  { id: 'rovinari', name: 'Rovinari', type: 'fossil', lon: 22.3, lat: 44.7, cap: '~1.3 GW', desc: 'A lignite plant in Romania’s Gorj region.' },
   { id: 'akkuyu', name: 'Akkuyu', type: 'nuclear', lon: 32.6, lat: 36.4, cap: '~4.8 GW planned', desc: 'Türkiye’s first nuclear power plant, on the Mediterranean coast at Mersin.' },
   { id: 'ilisu', name: 'Ilısu Dam', type: 'hydro', lon: 41.8, lat: 37.5, cap: '1.2 GW', desc: 'A large dam on the Tigris in south-eastern Türkiye.' },
   { id: 'karapinar', name: 'Karapınar solar', type: 'solar', lon: 33.5, lat: 37.7, cap: '~1.3 GW', desc: 'One of Türkiye’s largest solar parks, on the Konya plain.' },
   { id: 'afsin', name: 'Afşin-Elbistan', type: 'fossil', lon: 36.9, lat: 38.1, cap: '~1.4 GW', desc: 'A large lignite-fired plant in south-eastern Türkiye.' },
+  { id: 'kolubara', name: 'Kolubara', type: 'fossil', lon: 20.1, lat: 44.0, cap: '~1.0 GW', desc: 'Serbia’s main lignite-fired power complex.' },
+  { id: 'djerdap', name: 'Đerdap', type: 'hydro', lon: 22.3, lat: 44.6, cap: '~1.1 GW', desc: 'The Iron Gate hydro complex on the Danube between Serbia and Romania.' },
 ];
 export const COUNTRY_LABELS: { name: string; lon: number; lat: number }[] = [
   { name: 'PORTUGAL', lon: -8.1, lat: 39.4 },
@@ -439,6 +469,7 @@ export const COUNTRY_LABELS: { name: string; lon: number; lat: number }[] = [
   { name: 'SLOVAKIA', lon: 20.7, lat: 49.2 },
   { name: 'HUNGARY', lon: 18.7, lat: 46.65 },
   { name: 'CROATIA', lon: 17.5, lat: 44.7 },
+  { name: 'BOSNIA', lon: 17.3, lat: 44.2 },
   { name: 'ITALY', lon: 12.6, lat: 43.5 },
   { name: 'ROMANIA', lon: 23.5, lat: 45.3 },
   { name: 'BULGARIA', lon: 25.3, lat: 42.75 },

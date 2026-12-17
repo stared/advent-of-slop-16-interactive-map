@@ -74,10 +74,10 @@ const ELIGIBLE = new Set([
   'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg',
   'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden',
   'United Kingdom', 'Norway', 'Switzerland', 'Ukraine', 'Turkey',
+  'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo', 'Albania', 'North Macedonia',
 ]);
 const INCLUDE = new Set([...ELIGIBLE,
-  'Russia', 'Belarus', 'Moldova', 'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo',
-  'Albania', 'North Macedonia', 'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
+  'Russia', 'Belarus', 'Moldova', 'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
   'Jersey', 'Guernsey', 'Isle of Man', 'N. Cyprus', 'Åland',
 ]);
 const NAME_OVERRIDES = { 'Bosnia and Herz.': 'Bosnia' };
