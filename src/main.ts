@@ -121,60 +121,46 @@ const PLANT_ART: Record<PlantType, string> = {
     </g>`,
 };
 
-const PLANT_ANIM_ART: Record<PlantType, string> = {
+const PLANT_FX_ART: Record<PlantType, string> = {
   nuclear: `
     <g fill="#e8f4fa" stroke="#6c99ad" stroke-width="1">
-      <g><animate attributeName="opacity" values=".55;1;.55" dur="2.4s" repeatCount="indefinite"/>
-        <circle cx="9" cy="8" r="2.7"/><circle cx="16" cy="5.8" r="3.4"/><circle cx="23" cy="8.2" r="2.5"/>
-      </g>
+      <g class="fx-steam"><circle cx="9" cy="8" r="2.7"/><circle cx="16" cy="5.8" r="3.4"/><circle cx="23" cy="8.2" r="2.5"/></g>
     </g>
     <g stroke="#2a2118" stroke-width="1.5" stroke-linejoin="round">
       <path d="M8 27 Q10 19 10.5 13 Q16 9.5 21.5 13 Q22 19 24 27 Z" fill="#f5ecda"/>
       <path d="M8 27 L24 27" fill="none" stroke-width="1.8"/>
       <circle cx="16" cy="17" r="2.3" fill="#8b5cf6" stroke-width="1"/>
-      <g><animateTransform attributeName="transform" type="rotate" from="0 16 17" to="360 16 17" dur="3.2s" repeatCount="indefinite"/>
-        <path d="M16 14.4 L16 19.6 M14 17 L18 17 M14.6 15.1 L17.4 18.9 M17.4 15.1 L14.6 18.9" stroke="#fff8e7" stroke-width=".7" fill="none"/>
-      </g>
+      <g class="fx-atom"><path d="M16 14.4 L16 19.6 M14 17 L18 17 M14.6 15.1 L17.4 18.9 M17.4 15.1 L14.6 18.9" stroke="#fff8e7" stroke-width=".7" fill="none"/></g>
     </g>`,
   hydro: `
     <g stroke="#2a2118" stroke-width="1.4" stroke-linejoin="round">
       <path d="M9 10 Q16 5.5 23 10 L21 23 Q16 21 11 23 Z" fill="#bfe3f2"/>
-      <path d="M8 24 Q16 28 24 24" fill="none" stroke="#2f86aa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1.6 3.2">
-        <animate attributeName="stroke-dashoffset" from="0" to="-9.6" dur="1.2s" repeatCount="indefinite"/>
-      </path>
+      <path class="fx-wave" d="M8 24 Q16 28 24 24" fill="none" stroke="#2f86aa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1.6 3.2"/>
       <path d="M11 23 L8.5 28 M16 24 L16 29 M21 23 L23.5 28" fill="none" stroke="#2f86aa" stroke-width="1.8" stroke-linecap="round"/>
-      <g><animateTransform attributeName="transform" type="translate" values="0 0;0 1.2;0 0" dur="1.8s" repeatCount="indefinite"/>
-        <path d="M12 17 Q16 20 20 17" fill="none" stroke="#fff8e7" stroke-width="1.3"/>
-      </g>
+      <g class="fx-ripple"><path d="M12 17 Q16 20 20 17" fill="none" stroke="#fff8e7" stroke-width="1.3"/></g>
     </g>`,
   wind: `
     <g stroke="#2a2118" stroke-width="1.3" stroke-linejoin="round">
       <path d="M16 14 L16 29 M12 29 L20 29" fill="none" stroke-width="1.9" stroke-linecap="round"/>
-      <g><animateTransform attributeName="transform" type="rotate" from="0 16 13" to="360 16 13" dur="1.4s" repeatCount="indefinite"/>
-        <g fill="#14b8a6">
-          <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z"/>
-          <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(120 16 13)"/>
-          <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(240 16 13)"/>
-        </g>
-      </g>
+      <g class="fx-rotor"><g fill="#14b8a6">
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z"/>
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(120 16 13)"/>
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(240 16 13)"/>
+      </g></g>
       <circle cx="16" cy="13" r="1.7" fill="#fff8e7"/>
     </g>`,
   solar: `
     <g stroke="#2a2118" stroke-width="1.2">
-      <circle cx="24" cy="8" r="4.4" fill="#ffd23f"><animate attributeName="r" values="4.4;5.1;4.4" dur="2.2s" repeatCount="indefinite"/></circle>
-      <g><animateTransform attributeName="transform" type="rotate" from="0 24 8" to="360 24 8" dur="10s" repeatCount="indefinite"/>
-        <path d="M24 2 L24 0.8 M30 8 L31.2 8 M18 8 L16.8 8 M28.2 3.8 L29.1 2.9 M19.8 3.8 L18.9 2.9" stroke="#ffd23f" stroke-width="1.2" stroke-linecap="round"/>
-      </g>
+      <circle class="fx-sun" cx="24" cy="8" r="4.4" fill="#ffd23f"/>
+      <g class="fx-rays"><path d="M24 2 L24 0.8 M30 8 L31.2 8 M18 8 L16.8 8 M28.2 3.8 L29.1 2.9 M19.8 3.8 L18.9 2.9" stroke="#ffd23f" stroke-width="1.2" stroke-linecap="round"/></g>
       <g transform="rotate(-12 14 21)">
-        <rect x="4.5" y="14" width="19" height="12" rx="1.5" fill="#2f5fa8"><animate attributeName="opacity" values=".82;1;.82" dur="2.6s" repeatCount="indefinite"/></rect>
+        <rect class="fx-panel" x="4.5" y="14" width="19" height="12" rx="1.5" fill="#2f5fa8"/>
         <path d="M11 14 L11 26 M15.5 14 L15.5 26 M20 14 L20 26 M4.5 18 L23.5 18 M4.5 22 L23.5 22" stroke="#bfe3f2" stroke-width=".8" fill="none"/>
       </g>
     </g>`,
   fossil: `
     <g fill="#e8f4fa" stroke="#6c99ad" stroke-width="1">
-      <g><animateTransform attributeName="transform" type="translate" values="0 0;1.2 -1.6;0 0" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;1;.55" dur="2.2s" repeatCount="indefinite"/>
-        <circle cx="8" cy="7.5" r="2.8"/><circle cx="14" cy="5.2" r="3.4"/><circle cx="19.5" cy="7.5" r="2.6"/>
-      </g>
+      <g class="fx-smoke"><circle cx="8" cy="7.5" r="2.8"/><circle cx="14" cy="5.2" r="3.4"/><circle cx="19.5" cy="7.5" r="2.6"/></g>
     </g>
     <g stroke="#2a2118" stroke-width="1.5" stroke-linejoin="round">
       <path d="M12 29 L13.5 11 L17 11 L18.5 29 Z" fill="#9b9184"/>
@@ -409,7 +395,7 @@ function buildMapSvg(): string {
     </filter>
     <symbol id="pylon-icon" viewBox="0 0 16 20">${PYLON_ART}</symbol>
     <symbol id="bolt-icon" viewBox="0 0 12 16">${BOLT_ART}</symbol>
-    ${(['nuclear', 'hydro', 'wind', 'solar', 'fossil'] as PlantType[]).map((t) => `<symbol id="plant-${t}" viewBox="0 0 32 32">${PLANT_ART[t]}</symbol><symbol id="plant-${t}-anim" viewBox="0 0 32 32">${PLANT_ANIM_ART[t]}</symbol>`).join('')}
+    ${(['nuclear', 'hydro', 'wind', 'solar', 'fossil'] as PlantType[]).map((t) => `<symbol id="plant-${t}" viewBox="0 0 32 32">${PLANT_ART[t]}</symbol>`).join('')}
     <symbol id="train-icon" viewBox="0 0 36 18">${TRAIN_ART}</symbol>
   </defs>
 
@@ -686,8 +672,9 @@ function app(): void {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let trainEl: SVGGElement | null = null;
   let trainRaf = 0;
-  let animatedPlantUse: SVGUseElement | null = null;
-  let animatedPlantType: PlantType | null = null;
+  let plantAnimGroup: SVGGElement | null = null;
+  let plantAnimUse: SVGUseElement | null = null;
+  let plantAnimRaf = 0;
 
   const stopTrain = () => {
     if (trainRaf !== 0) cancelAnimationFrame(trainRaf);
@@ -727,28 +714,78 @@ function app(): void {
       const p = path.getPointAtLength(dist);
       const ahead = path.getPointAtLength(Math.min(len, dist + 1.5));
       const dx = ahead.x - p.x;
+      const dy = ahead.y - p.y;
       if (Math.abs(dx) > 0.01) face = dx >= 0 ? 1 : -1;
-      train.setAttribute('transform', `translate(${fmt(p.x)} ${fmt(p.y)}) scale(${face} 1)`);
+      const theta = Math.atan2(dy, dx);
+      let phi = face === 1 ? theta : theta + Math.PI;
+      if (phi > Math.PI) phi -= 2 * Math.PI;
+      if (phi < -Math.PI) phi += 2 * Math.PI;
+      const deg = (phi * 180) / Math.PI;
+      train.setAttribute('transform', `translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${deg.toFixed(1)}) scale(${face} 1)`);
       trainRaf = requestAnimationFrame(step);
     };
     trainRaf = requestAnimationFrame(step);
   };
 
-  const restorePlantAnim = () => {
-    if (animatedPlantUse !== null && animatedPlantType !== null) {
-      animatedPlantUse.setAttribute('href', `#plant-${animatedPlantType}`);
-    }
-    animatedPlantUse = null;
-    animatedPlantType = null;
+  const stopPlantAnim = () => {
+    if (plantAnimRaf !== 0) cancelAnimationFrame(plantAnimRaf);
+    plantAnimRaf = 0;
+    plantAnimGroup?.remove();
+    plantAnimGroup = null;
+    if (plantAnimUse !== null) plantAnimUse.style.display = '';
+    plantAnimUse = null;
   };
 
   const animatePlant = (plantEl: Element, plant: Plant) => {
-    restorePlantAnim();
+    stopPlantAnim();
     const use = plantEl.querySelector<SVGUseElement>('use');
     if (use === null) return;
-    use.setAttribute('href', `#plant-${plant.type}-anim`);
-    animatedPlantUse = use;
-    animatedPlantType = plant.type;
+    use.style.display = 'none';
+    plantAnimUse = use;
+    const group = document.createElementNS(SVG_NS, 'g');
+    group.setAttribute('class', 'plant-anim');
+    group.setAttribute('transform', 'translate(-10.5 -10.5) scale(0.65625)');
+    group.innerHTML = PLANT_FX_ART[plant.type];
+    plantEl.appendChild(group);
+    plantAnimGroup = group;
+    const q = (sel: string) => group.querySelector<SVGElement>(sel);
+    const rotor = q('.fx-rotor');
+    const atom = q('.fx-atom');
+    const steam = q('.fx-steam');
+    const rays = q('.fx-rays');
+    const sun = q('.fx-sun');
+    const panel = q('.fx-panel');
+    const wave = q('.fx-wave');
+    const ripple = q('.fx-ripple');
+    const smoke = q('.fx-smoke');
+    const start = performance.now();
+    const step = (now: number) => {
+      if (plantAnimGroup !== group) return;
+      const t = (now - start) / 1000;
+      if (plant.type === 'wind') {
+        rotor?.setAttribute('transform', `rotate(${((t * 260) % 360).toFixed(1)} 16 13)`);
+      } else if (plant.type === 'nuclear') {
+        atom?.setAttribute('transform', `rotate(${((t * 140) % 360).toFixed(1)} 16 17)`);
+        if (steam !== null) {
+          steam.setAttribute('opacity', (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4))).toFixed(2));
+          steam.setAttribute('transform', `translate(0 ${(-0.8 * (0.5 + 0.5 * Math.sin(t * 1.7))).toFixed(2)})`);
+        }
+      } else if (plant.type === 'solar') {
+        rays?.setAttribute('transform', `rotate(${((t * 40) % 360).toFixed(1)} 24 8)`);
+        sun?.setAttribute('r', (4.4 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2.8))).toFixed(2));
+        panel?.setAttribute('opacity', (0.78 + 0.22 * (0.5 + 0.5 * Math.sin(t * 2.1))).toFixed(2));
+      } else if (plant.type === 'hydro') {
+        wave?.setAttribute('stroke-dashoffset', (-((t * 8) % 9.6)).toFixed(2));
+        ripple?.setAttribute('transform', `translate(0 ${(0.8 * Math.sin(t * 2.2)).toFixed(2)})`);
+      } else if (plant.type === 'fossil') {
+        if (smoke !== null) {
+          smoke.setAttribute('opacity', (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.2))).toFixed(2));
+          smoke.setAttribute('transform', `translate(${(1.2 * Math.sin(t * 1.3)).toFixed(2)} ${(-1.6 * (0.5 + 0.5 * Math.sin(t * 1.6))).toFixed(2)})`);
+        }
+      }
+      plantAnimRaf = requestAnimationFrame(step);
+    };
+    plantAnimRaf = requestAnimationFrame(step);
   };
 
   const defaultInfo = () => {
@@ -783,7 +820,7 @@ function app(): void {
     selectedEl = null;
     selectedItem = null;
     stopTrain();
-    restorePlantAnim();
+    stopPlantAnim();
     defaultInfo();
   };
 
@@ -793,7 +830,7 @@ function app(): void {
     selectedItem = item;
     el.classList.add('selected');
     stopTrain();
-    restorePlantAnim();
+    stopPlantAnim();
     if (item.kind === 'route') addTrain(el, item.route);
     else if (item.kind === 'plant') animatePlant(el, item.plant);
     renderInfo(item);
