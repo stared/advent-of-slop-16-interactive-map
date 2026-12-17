@@ -1,29 +1,15 @@
 # Interactive Map — Advent of AI Slop, Day 16
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A cartoon SVG atlas of Europe: real main-line railway corridors, cross-border power links and big power plants, drawn like a sticker book. EU plus close partners (UK, Norway, Switzerland, Ukraine) are coloured; Russia and other neighbours are greyed out. Hover for a quick label, click a route, plant or cable for the story, toggle layers, or press **Surprise me**. Trains run along the rails.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+## Sources
 
-## Publishing
+- Country outlines: [Natural Earth 1:50m Admin 0 – Countries](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/), projected with an Albers equal-area conic projection and simplified into the page.
+- Railway corridors, power links and power plants: curated from public knowledge, cross-checked against Wikipedia articles such as [High-speed rail in Europe](https://en.wikipedia.org/wiki/High-speed_rail_in_Europe), [List of HVDC projects](https://en.wikipedia.org/wiki/List_of_HVDC_projects) and [List of power stations in Europe](https://en.wikipedia.org/wiki/Category:Power_stations_in_Europe). Figures are approximate and meant for the cartoon, not for engineering.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## How it was made
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
-
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
-
-## More
-
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+Built on 17 December 2026 by **DeepSeek V4.1 Flash** (`deepseek-v4.1-flash`) running as the OpenCode build agent. The agent generated the SVG art and data in TypeScript, checked layout collisions and interactions with headless Chrome over CDP, and took the preview screenshot. Tokens used: about 307k output, 853k cache write and 11.2M cached input.
 
 ```sh
 pnpm install

@@ -1,4 +1,800 @@
-// The page starts here. This line only shows that it is published.
-const app = document.querySelector<HTMLElement>('#app');
-if (app === null) throw new Error('Missing #app in index.html');
-app.textContent = 'Nothing here yet.';
+import './style.css';
+import { COUNTRIES, MAP_H, MAP_W, project } from './europeGeo';
+import type { Country } from './europeGeo';
+import {
+  CONTEXT_LABELS,
+  COUNTRY_LABELS,
+  GRID_LINKS,
+  PLANTS,
+  PLACES,
+  ROUTES,
+  SEA_LABELS,
+} from './data';
+import type { GridLink, Plant, PlantType, Route } from './data';
+
+const fmt = (n: number) => Math.round(n * 10) / 10;
+
+type Pt = [number, number];
+
+function xy(lon: number, lat: number): Pt {
+  return project(lon, lat);
+}
+
+function place(id: string): (typeof PLACES)[string] {
+  const p = PLACES[id];
+  if (p === undefined) throw new Error(`Unknown place: ${id}`);
+  return p;
+}
+
+function placeXY(id: string): Pt {
+  const p = place(id);
+  return xy(p.lon, p.lat);
+}
+
+function smoothPath(points: Pt[]): string {
+  const n = points.length;
+  if (n === 0) return '';
+  if (n === 1) return `M${fmt(points[0]![0])} ${fmt(points[0]![1])}`;
+  if (n === 2) {
+    return `M${fmt(points[0]![0])} ${fmt(points[0]![1])}L${fmt(points[1]![0])} ${fmt(points[1]![1])}`;
+  }
+  let d = `M${fmt(points[0]![0])} ${fmt(points[0]![1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)]!;
+    const p1 = points[i]!;
+    const p2 = points[i + 1]!;
+    const p3 = points[Math.min(n - 1, i + 2)]!;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += `C${fmt(c1x)} ${fmt(c1y)},${fmt(c2x)} ${fmt(c2y)},${fmt(p2[0])} ${fmt(p2[1])}`;
+  }
+  return d;
+}
+
+function polylineLength(points: Pt[]): number {
+  let len = 0;
+  for (let i = 1; i < points.length; i++) {
+    len += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
+  }
+  return len;
+}
+
+/** A sagging overhead cable between two points, with its midpoint. */
+function sagCable(a: Pt, b: Pt): { d: string; mid: Pt } {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const sag = Math.min(24, Math.max(7, len * 0.07));
+  const cx = (a[0] + b[0]) / 2 + nx * sag;
+  const cy = (a[1] + b[1]) / 2 + ny * sag;
+  const d = `M${fmt(a[0])} ${fmt(a[1])}Q${fmt(cx)} ${fmt(cy)} ${fmt(b[0])} ${fmt(b[1])}`;
+  return { d, mid: [(a[0] + 2 * cx + b[0]) / 4, (a[1] + 2 * cy + b[1]) / 4] };
+}
+
+// ---------- art ----------
+
+const PLANT_ART: Record<PlantType, string> = {
+  nuclear: `
+    <g fill="#e8f4fa" stroke="#6c99ad" stroke-width="1">
+      <circle cx="9" cy="8" r="2.7"/><circle cx="16" cy="5.8" r="3.4"/><circle cx="23" cy="8.2" r="2.5"/>
+    </g>
+    <g stroke="#2a2118" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M8 27 Q10 19 10.5 13 Q16 9.5 21.5 13 Q22 19 24 27 Z" fill="#f5ecda"/>
+      <path d="M8 27 L24 27" fill="none" stroke-width="1.8"/>
+      <circle cx="16" cy="17" r="2.3" fill="#8b5cf6" stroke-width="1"/>
+      <path d="M16 14.4 L16 19.6 M14 17 L18 17 M14.6 15.1 L17.4 18.9 M17.4 15.1 L14.6 18.9" stroke="#fff8e7" stroke-width=".7" fill="none"/>
+    </g>`,
+  hydro: `
+    <g stroke="#2a2118" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M9 10 Q16 5.5 23 10 L21 23 Q16 21 11 23 Z" fill="#bfe3f2"/>
+      <path d="M8 24 Q16 28 24 24" fill="none" stroke="#2f86aa" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M11 23 L8.5 28 M16 24 L16 29 M21 23 L23.5 28" fill="none" stroke="#2f86aa" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M12 17 Q16 20 20 17" fill="none" stroke="#fff8e7" stroke-width="1.3"/>
+    </g>`,
+  wind: `
+    <g stroke="#2a2118" stroke-width="1.3" stroke-linejoin="round">
+      <path d="M16 14 L16 29 M12 29 L20 29" fill="none" stroke-width="1.9" stroke-linecap="round"/>
+      <g fill="#14b8a6">
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z"/>
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(120 16 13)"/>
+        <path d="M16 13 L15 3.5 Q16.5 1.5 17.5 4 L17.2 13 Z" transform="rotate(240 16 13)"/>
+      </g>
+      <circle cx="16" cy="13" r="1.7" fill="#fff8e7"/>
+    </g>`,
+  solar: `
+    <g stroke="#2a2118" stroke-width="1.2">
+      <circle cx="24" cy="8" r="4.4" fill="#ffd23f"/>
+      <path d="M24 2 L24 0.8 M30 8 L31.2 8 M18 8 L16.8 8 M28.2 3.8 L29.1 2.9 M19.8 3.8 L18.9 2.9" stroke="#ffd23f" stroke-width="1.2" stroke-linecap="round"/>
+      <g transform="rotate(-12 14 21)">
+        <rect x="4.5" y="14" width="19" height="12" rx="1.5" fill="#2f5fa8"/>
+        <path d="M11 14 L11 26 M15.5 14 L15.5 26 M20 14 L20 26 M4.5 18 L23.5 18 M4.5 22 L23.5 22" stroke="#bfe3f2" stroke-width=".8" fill="none"/>
+      </g>
+    </g>`,
+  fossil: `
+    <g fill="#e8f4fa" stroke="#6c99ad" stroke-width="1">
+      <circle cx="8" cy="7.5" r="2.8"/><circle cx="14" cy="5.2" r="3.4"/><circle cx="19.5" cy="7.5" r="2.6"/>
+    </g>
+    <g stroke="#2a2118" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M12 29 L13.5 11 L17 11 L18.5 29 Z" fill="#9b9184"/>
+      <path d="M12 29 L18.5 29" fill="none" stroke-width="1.8"/>
+      <path d="M14.4 17 L17 17 M13.8 22 L17.6 22" stroke="#e9dfc7" stroke-width="1" fill="none"/>
+    </g>`,
+};
+
+const TRAIN_ART = `
+  <rect x="1.5" y="3.5" width="33" height="10.5" rx="3" fill="currentColor" stroke="#2a2118" stroke-width="1.3"/>
+  <rect x="5.5" y="5.5" width="6" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
+  <rect x="14.5" y="5.5" width="6" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
+  <rect x="23.5" y="5.5" width="7.5" height="4" rx="1.2" fill="#fff8e7" stroke="#2a2118" stroke-width=".7"/>
+  <path d="M30.5 8.2 L34 8.2" stroke="#fff8e7" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="8.5" cy="14.4" r="2.4" fill="#2a2118"/>
+  <circle cx="8.5" cy="14.4" r=".9" fill="#fff8e7"/>
+  <circle cx="27.5" cy="14.4" r="2.4" fill="#2a2118"/>
+  <circle cx="27.5" cy="14.4" r=".9" fill="#fff8e7"/>`;
+
+const PYLON_ART = `
+  <path d="M8 1 L5.2 19 M8 1 L10.8 19 M4.2 6 L11.8 6 M3 10 L13 10 M1.8 14 L14.2 14 M6.2 6 L9.8 10 M9.8 6 L6.2 10" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>`;
+
+const BOLT_ART = `
+  <path d="M7.2 1 L2.2 9 L6 9 L4.6 15 L10 7 L6.2 7 Z" fill="#ffd23f" stroke="#2a2118" stroke-width=".75" stroke-linejoin="round"/>`;
+
+const BOAT_ART = `
+  <path d="M2 13 Q8 16 14 13 Z" fill="#b8232f" stroke="#2a2118" stroke-width=".8"/>
+  <path d="M8 2 L8 12 M8 3 L3 11 L8 11 Z M8 4 L13 11 L8 11 Z" fill="#fff8e7" stroke="#2a2118" stroke-width=".7" stroke-linejoin="round"/>`;
+
+// ---------- helpers for text ----------
+
+const FRIENDS = new Set(['United Kingdom', 'Norway', 'Switzerland', 'Ukraine']);
+const MICROSTATES = new Set([
+  'Andorra', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican',
+  'Jersey', 'Guernsey', 'Isle of Man',
+]);
+const WEST_BALKANS = new Set([
+  'Serbia', 'Bosnia and Herz.', 'Montenegro', 'Kosovo', 'Albania', 'North Macedonia',
+]);
+
+function countryStatus(c: Country): string {
+  if (FRIENDS.has(c.full)) return 'EU + close partner';
+  if (c.eligible) return 'EU member';
+  if (c.full === 'Russia') return 'left out on purpose';
+  if (c.full === 'Belarus') return 'not included';
+  if (c.full === 'Turkey') return 'not included';
+  if (c.full === 'Moldova') return 'not included';
+  if (c.full === 'Åland') return 'part of Finland (EU)';
+  if (c.full === 'N. Cyprus') return 'north Cyprus — not EU-administered';
+  if (WEST_BALKANS.has(c.full)) return 'outside this map’s club';
+  if (MICROSTATES.has(c.full)) return 'microstate';
+  return 'outside this map’s club';
+}
+
+const COUNTRY_NOTES: Record<string, string> = {
+  France: 'SNCF runs one of Europe’s biggest high-speed networks, with TGV lines fanning out from Paris.',
+  Germany: 'Deutsche Bahn’s ICE network forms the continent’s busiest rail crossroads.',
+  Spain: 'Renfe’s AVE high-speed lines link Madrid with Barcelona, Seville and Valencia.',
+  Italy: 'Trenitalia and Italo share Italy’s high-speed spine from Milan to Naples.',
+  'United Kingdom': 'Britain is where the railway age began, and London is the hub of its main lines.',
+  Norway: 'Norway’s hydro-rich mountains and fjords make its railways famously scenic — and its grid mostly hydro-powered.',
+  Switzerland: 'Switzerland sits at the heart of the Alps and runs the Gotthard route south to Milan.',
+  Ukraine: 'Ukrzaliznytsia connects Kyiv with Lviv, Kharkiv, Dnipro and Odesa across the country.',
+  Poland: 'PKP’s Pendolino trains run on the Central Rail Line from Warsaw to Kraków and Gdańsk.',
+  Sweden: 'SJ’s X2000 trains link Stockholm, Gothenburg and Copenhagen.',
+  Finland: 'Finland’s main line runs north from Helsinki through Tampere to Oulu.',
+  Denmark: 'Denmark’s intercity trains connect Copenhagen with Odense and Hamburg.',
+  Austria: 'ÖBB Railjet trains radiate from Vienna — west to Zurich, east to Budapest.',
+  Czechia: 'Czech railways connect Prague with Brno, Ostrava and Vienna.',
+  Hungary: 'Budapest is the hub of Hungary’s rail lines to Vienna, Bratislava and Zagreb.',
+  Romania: 'Romania’s main line climbs from Bucharest through the Carpathians to Cluj-Napoca.',
+  Bulgaria: 'Bulgaria’s main eastbound line runs from Sofia through Plovdiv to Burgas.',
+  Greece: 'Greece’s main northern line links Athens with Thessaloniki.',
+  Portugal: 'Portugal’s Alfa Pendular runs along the Atlantic coast from Lisbon to Porto.',
+  Ireland: 'Dublin is the hub of Ireland’s intercity lines to Cork and Galway.',
+  Croatia: 'Croatia’s main lines run from Zagreb to Split and Rijeka.',
+  Slovenia: 'Ljubljana links the Alps with Zagreb and the Adriatic.',
+  Slovakia: 'Slovakia’s main trunk line runs from Bratislava through Žilina to Košice.',
+  Estonia: 'Estonia’s intercity train runs from Tallinn via Tartu to Riga.',
+  Latvia: 'Riga is the Baltic hub, linked by rail with Tallinn and Vilnius.',
+  Lithuania: 'Lithuania’s main line links Vilnius with Kaunas and Klaipėda.',
+  Netherlands: 'The Dutch high-speed line links Amsterdam, Rotterdam and Brussels.',
+  Belgium: 'Brussels is a crossroads for Eurostar, Thalys and ICE trains.',
+  Luxembourg: 'A tiny EU member: its railways are not shown on this main-line map.',
+  Malta: 'A tiny EU island state with no railways on this map.',
+  Cyprus: 'An EU island state with no railways on this map.',
+  Russia: 'Russia is left out on purpose: the map covers the EU and its close partners.',
+  Belarus: 'Belarus is not part of the EU-plus-friends set used here.',
+  Turkey: 'Türkiye is a NATO ally and EU candidate, but sits outside the EU-plus-friends set used here.',
+  Moldova: 'Moldova is an EU candidate, outside the set used here.',
+  Serbia: 'Serbia is outside the EU-plus-friends set used here.',
+  'Bosnia and Herz.': 'Bosnia and Herzegovina is outside the EU-plus-friends set used here.',
+  Montenegro: 'Montenegro is outside the EU-plus-friends set used here.',
+  Kosovo: 'Kosovo is outside the EU-plus-friends set used here.',
+  Albania: 'Albania is outside the EU-plus-friends set used here.',
+  'North Macedonia': 'North Macedonia is outside the EU-plus-friends set used here.',
+  'Åland': 'An autonomous island region of Finland, inside the EU.',
+  'N. Cyprus': 'The northern part of Cyprus, outside EU law in practice.',
+};
+
+function countryNote(c: Country): string {
+  return COUNTRY_NOTES[c.full] ?? 'Outside the EU-plus-friends set used on this map.';
+}
+
+const PLANT_TYPE_LABEL: Record<PlantType, string> = {
+  nuclear: 'Nuclear',
+  hydro: 'Hydro',
+  wind: 'Offshore wind',
+  solar: 'Solar',
+  fossil: 'Fossil',
+};
+
+// ---------- markup ----------
+
+const COUNTRY_FILL: Record<string, string> = {
+  PRT: '#f3d9ae', ESP: '#f8e2b7', FRA: '#f7e4bd', IRL: '#f4dcaa', GBR: '#f7dfb0',
+  NOR: '#f1d9a6', SWE: '#f8e8c3', FIN: '#f3ddb2', DNK: '#f8e3b8', NLD: '#f5dca8',
+  BEL: '#f9e8c5', DEU: '#f6e1b6', POL: '#f5dcab', CZE: '#f8e5bd', AUT: '#f3d9a8',
+  CHE: '#f9e9c6', SVK: '#f6dfb1', HUN: '#f8e4b9', SVN: '#f5dba9', HRV: '#f9e6c1',
+  ITA: '#f7e2b8', ROU: '#f4dcae', BGR: '#f8e5bc', GRC: '#f6e0b3', EST: '#f9e7c2',
+  LVA: '#f5dcaa', LTU: '#f7e3b9', UKR: '#f9e8c4', CYP: '#f4dcaa', MLT: '#f7e3b9',
+  LUX: '#f9e8c5', ALA: '#f3ddb2', NCY: '#f4dcaa',
+};
+const FALLBACK_FILL = '#f7e3b9';
+
+function buildMapSvg(): string {
+  const countriesById = new Map(COUNTRIES.map((c) => [c.id, c]));
+
+  const countryMarkup = COUNTRIES.map((c) => {
+    const isSpecial = c.id === 'ALA' || c.id === 'NCY';
+    const fill = isSpecial
+      ? COUNTRY_FILL[c.id] ?? FALLBACK_FILL
+      : c.eligible
+        ? COUNTRY_FILL[c.id] ?? FALLBACK_FILL
+        : 'url(#hatch)';
+    const cls = isSpecial ? 'country special' : c.eligible ? 'country eu' : 'country ctx';
+    return `<path class="${cls}" data-kind="country" data-id="${c.id}" d="${c.d}" fill="${fill}" fill-rule="evenodd"><title>${c.name}</title></path>`;
+  }).join('');
+
+  const countryLabels = COUNTRY_LABELS.map((l) => {
+    const [x, y] = xy(l.lon, l.lat);
+    return `<text class="country-label" x="${fmt(x)}" y="${fmt(y)}" text-anchor="middle">${l.name}</text>`;
+  }).join('');
+
+  const contextLabels = CONTEXT_LABELS.map((l) => {
+    const [x, y] = xy(l.lon, l.lat);
+    return `<text class="country-label ctx-label" x="${fmt(x)}" y="${fmt(y)}" text-anchor="middle">${l.name}</text>`;
+  }).join('');
+
+  const seaLabels = SEA_LABELS.map((l) => {
+    const [x, y] = xy(l.lon, l.lat);
+    return `<text class="sea-label" x="${fmt(x)}" y="${fmt(y)}" text-anchor="middle" transform="rotate(${l.rotate ?? 0} ${fmt(x)} ${fmt(y)})">${l.text}</text>`;
+  }).join('');
+
+  const cityMarkup = Object.entries(PLACES)
+    .filter(([, p]) => p.city === true)
+    .map(([id, p]) => {
+      const [x, y] = xy(p.lon, p.lat);
+      const star = p.capital === true
+        ? `<path class="city-star" d="M0 -3.4 L0.8 -0.8 L3.4 0 L0.8 0.8 L0 3.4 L-0.8 0.8 L-3.4 0 L-0.8 -0.8 Z"/>`
+        : `<circle class="city-dot" r="2"/>`;
+      const halo = `<circle class="city-halo" r="${p.capital === true ? 5.4 : 4.2}"/>`;
+      return `<g class="city${p.context === true ? ' ctx' : ''}${p.capital === true ? ' capital' : ''}" data-kind="city" data-id="${id}" transform="translate(${fmt(x)} ${fmt(y)})">${halo}${star}</g>`;
+    }).join('');
+
+  const cityLabels = Object.entries(PLACES)
+    .filter(([, p]) => p.label === true)
+    .map(([, p]) => {
+      const [x, y] = xy(p.lon, p.lat);
+      const tx = x + (p.dx ?? 0);
+      const ty = y + (p.dy ?? -7);
+      return `<text class="city-label" x="${fmt(tx)}" y="${fmt(ty)}" text-anchor="${p.anchor ?? 'middle'}">${p.name}</text>`;
+    }).join('');
+
+  const gridMarkup = GRID_LINKS.map((g) => {
+    const a = placeXY(g.from);
+    const b = placeXY(g.to);
+    let d: string;
+    let mid: Pt;
+    if (g.kind === 'ac') {
+      const sag = sagCable(a, b);
+      d = sag.d;
+      mid = sag.mid;
+    } else {
+      d = `M${fmt(a[0])} ${fmt(a[1])}L${fmt(b[0])} ${fmt(b[1])}`;
+      mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    }
+    const icon = g.kind === 'ac'
+      ? `<use class="grid-icon" href="#pylon-icon" x="${fmt(mid[0] - 6.5)}" y="${fmt(mid[1] - 8.5)}" width="13" height="17"/>`
+      : `<use class="grid-icon" href="#bolt-icon" x="${fmt(mid[0] - 5)}" y="${fmt(mid[1] - 7)}" width="10" height="14"/>`;
+    return `<g class="grid-link ${g.kind}" data-kind="grid" data-id="${g.id}"><path class="grid-path" d="${d}"/><path class="grid-pulse" d="${d}"/>${icon}<path class="grid-hit" d="${d}"/></g>`;
+  }).join('');
+
+  const routeMarkup = ROUTES.map((r, i) => {
+    const pts = r.cities.map(placeXY);
+    const d = smoothPath(pts);
+    const len = polylineLength(pts);
+    const dur = Math.max(12, Math.min(60, len / 16));
+    const offset = (i * 3.7) % dur;
+    const train = `<g class="train" style="color:${r.color}"><animateMotion dur="${dur.toFixed(1)}s" begin="-${offset.toFixed(1)}s" repeatCount="indefinite" rotate="auto"><mpath href="#rail-${r.id}" xlink:href="#rail-${r.id}"/></animateMotion><use href="#train-icon" x="-18" y="-9" width="36" height="18"/></g>`;
+    return `<g class="route" data-kind="route" data-id="${r.id}" style="--c:${r.color}"><path id="rail-${r.id}" class="rail-casing" d="${d}"/><path class="rail-color" d="${d}"/><path class="rail-ties" d="${d}"/>${train}<path class="rail-hit" d="${d}"/></g>`;
+  }).join('');
+
+  const plantMarkup = PLANTS.map((p) => {
+    const [x, y] = xy(p.lon, p.lat);
+    return `<g class="plant ${p.type}" data-kind="plant" data-id="${p.id}" transform="translate(${fmt(x)} ${fmt(y)})"><circle class="plant-halo" r="11"/><use href="#plant-${p.type}" x="-10.5" y="-10.5" width="21" height="21"/></g>`;
+  }).join('');
+
+  // little sailboats for charm
+  const boats = [
+    { lon: -4.6, lat: 45.6, rot: -8, s: 1 },
+    { lon: 2.4, lat: 57.8, rot: 6, s: 0.95 },
+    { lon: 17.6, lat: 36.7, rot: -4, s: 0.9 },
+  ].map((b) => {
+    const [x, y] = xy(b.lon, b.lat);
+    return `<g class="boat" transform="translate(${fmt(x)} ${fmt(y)}) rotate(${b.rot}) scale(${b.s})">${BOAT_ART}</g>`;
+  }).join('');
+
+  const compass = `<g class="compass" transform="translate(66 610)">
+    <circle r="27" fill="#f6ecd6" fill-opacity=".78" stroke="#3b2d1f" stroke-width="1.3"/>
+    <circle r="21" fill="none" stroke="#3b2d1f" stroke-width=".6" stroke-dasharray="2 3" opacity=".6"/>
+    <path d="M0 -20 L4 -4 L20 0 L4 4 L0 20 L-4 4 L-20 0 L-4 -4 Z" fill="#b8232f" stroke="#3b2d1f" stroke-width="1"/>
+    <path d="M0 -20 L0 20 M-20 0 L20 0" stroke="#fff8e7" stroke-width=".8"/>
+    <text x="0" y="-33" text-anchor="middle" class="compass-n">N</text>
+    <text x="0" y="41" text-anchor="middle" class="compass-note">not to scale</text>
+  </g>`;
+
+  return `
+  <defs>
+    <pattern id="waves" width="46" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 12 q5.5 -4 11 0 t11 0 M22 19 q5.5 -4 11 0 t11 0" fill="none" stroke="#86b7d2" stroke-width="1.2" opacity=".38"/>
+    </pattern>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <rect width="7" height="7" fill="#d9d3c6"/>
+      <path d="M0 0 L7 0" stroke="#b9b1a2" stroke-width="1.3" opacity=".55"/>
+    </pattern>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1" flood-color="#3b2d1f" flood-opacity=".3"/>
+    </filter>
+    <symbol id="train-icon" viewBox="0 0 36 18">${TRAIN_ART}</symbol>
+    <symbol id="pylon-icon" viewBox="0 0 16 20">${PYLON_ART}</symbol>
+    <symbol id="bolt-icon" viewBox="0 0 12 16">${BOLT_ART}</symbol>
+    ${(['nuclear', 'hydro', 'wind', 'solar', 'fossil'] as PlantType[]).map((t) => `<symbol id="plant-${t}" viewBox="0 0 32 32">${PLANT_ART[t]}</symbol>`).join('')}
+  </defs>
+
+  <rect class="sea-bg" width="${MAP_W}" height="${MAP_H}" fill="#b8dceb"/>
+  <rect width="${MAP_W}" height="${MAP_H}" fill="url(#waves)"/>
+
+  <g class="layer-countries">${countryMarkup}</g>
+  <g class="layer-grid">${gridMarkup}</g>
+  <g class="layer-routes">${routeMarkup}</g>
+  <g class="layer-cities">${cityMarkup}</g>
+  <g class="layer-labels">${seaLabels}${countryLabels}${contextLabels}</g>
+  <g class="layer-city-labels">${cityLabels}</g>
+  <g class="layer-plants">${plantMarkup}</g>
+  <g class="layer-decor">${boats}${compass}</g>
+  `;
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+function overlapArea(a: Box, b: Box, pad: number): number {
+  const x = Math.min(a.x + a.w, b.x + b.w + pad) - Math.max(a.x, b.x - pad);
+  const y = Math.min(a.y + a.h, b.y + b.h + pad) - Math.max(a.y, b.y - pad);
+  return x > 0 && y > 0 ? x * y : 0;
+}
+
+/**
+ * Pylon and bolt markers sit at the midpoint of each power link by default,
+ * which often lands them on a city label, plant icon or another marker.
+ * Slide each marker along its own cable and keep it where it covers the least
+ * of what is already drawn; short links that cannot fit one get none.
+ */
+function placeGridIcons(svg: SVGSVGElement): void {
+  const blocked: Box[] = [];
+  for (const el of svg.querySelectorAll<SVGGraphicsElement>('.city-label, .country-label, .sea-label')) {
+    const b = el.getBBox();
+    blocked.push({ x: b.x - 1, y: b.y - 1, w: b.width + 2, h: b.height + 2 });
+  }
+  for (const g of svg.querySelectorAll<SVGGElement>('.plant')) {
+    const m = /translate\(([-0-9.]+) ([-0-9.]+)\)/.exec(g.getAttribute('transform') ?? '');
+    if (m === null) continue;
+    blocked.push({ x: Number(m[1]) - 9, y: Number(m[2]) - 9, w: 18, h: 18 });
+  }
+  for (const g of svg.querySelectorAll<SVGGElement>('.city')) {
+    const m = /translate\(([-0-9.]+) ([-0-9.]+)\)/.exec(g.getAttribute('transform') ?? '');
+    if (m === null) continue;
+    blocked.push({ x: Number(m[1]) - 3, y: Number(m[2]) - 3, w: 6, h: 6 });
+  }
+  blocked.push({ x: 39, y: 567, w: 54, h: 85 }); // compass
+
+  const placed: Box[] = [];
+  const links = [...svg.querySelectorAll<SVGGElement>('.grid-link')];
+
+  for (const link of links) {
+    const path = link.querySelector<SVGPathElement>('.grid-path');
+    const icon = link.querySelector<SVGUseElement>('.grid-icon');
+    if (path === null || icon === null) continue;
+    const isAc = link.classList.contains('ac');
+    const w = isAc ? 13 : 10;
+    const h = isAc ? 17 : 14;
+    const len = path.getTotalLength();
+    if (len < 22) {
+      icon.style.display = 'none';
+      continue;
+    }
+
+    let best: { px: number; py: number; cost: number; overlap: number } | null = null;
+    for (let i = 0; i <= 32; i++) {
+      const t = 0.06 + (0.88 * i) / 32;
+      const pt = path.getPointAtLength(len * t);
+      const box: Box = { x: pt.x - w / 2, y: pt.y - h / 2, w, h };
+      if (box.x < 6 || box.y < 6 || box.x + w > MAP_W - 6 || box.y + h > MAP_H - 6) continue;
+      let overlap = 0;
+      for (const b of blocked) overlap += overlapArea(box, b, 1);
+      for (const b of placed) overlap += overlapArea(box, b, 1) * 1.5;
+      const cost = overlap * 40 + Math.abs(t - 0.5) * len; // clean beats central
+      if (best === null || cost < best.cost) best = { px: pt.x, py: pt.y, cost, overlap };
+    }
+
+    if (best === null) {
+      icon.style.display = 'none';
+      continue;
+    }
+    icon.setAttribute('x', String(fmt(best.px - w / 2)));
+    icon.setAttribute('y', String(fmt(best.py - h / 2)));
+    placed.push({ x: best.px - w / 2, y: best.py - h / 2, w, h });
+  }
+}
+
+function legendIcon(type: PlantType): string {
+  return `<svg viewBox="0 0 32 32" class="legend-plant-icon" aria-hidden="true">${PLANT_ART[type]}</svg>`;
+}
+
+function panelMarkup(): string {
+  const euCount = COUNTRIES.filter((c) => c.eligible).length;
+  return `
+  <div class="panel-inner">
+    <header class="panel-head">
+      <div class="kicker">DAY 16 · CARTOON ATLAS</div>
+      <h1>Europe, <em>railed</em> &amp; <em>wired</em></h1>
+      <p class="lede">Real main-line trains, cross-border power links and big power plants — drawn like a sticker book. EU + friends only; Russia left out.</p>
+    </header>
+
+    <div class="layer-bar" role="group" aria-label="Map layers">
+      <button class="layer-btn" data-layer="rail" aria-pressed="true"><i class="dot dot-rail"></i>Rails</button>
+      <button class="layer-btn" data-layer="grid" aria-pressed="true"><i class="dot dot-grid"></i>Grid</button>
+      <button class="layer-btn" data-layer="plants" aria-pressed="true"><i class="dot dot-plant"></i>Plants</button>
+      <button class="layer-btn" data-layer="labels" aria-pressed="true"><i class="dot dot-label"></i>Labels</button>
+      <button class="layer-btn" data-layer="trains" aria-pressed="true"><i class="dot dot-train"></i>Trains</button>
+    </div>
+
+    <div class="info-wrap">
+      <div id="info" class="info-card"></div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-title">Key</div>
+      <div class="legend-row">
+        <svg viewBox="0 0 64 18" class="legend-line" aria-hidden="true">
+          <path d="M3 9 L61 9" stroke="#3b2d1f" stroke-width="7.5" opacity=".55" stroke-linecap="round"/>
+          <path d="M3 9 L61 9" stroke="#d63f5c" stroke-width="5.2" stroke-linecap="round"/>
+          <path d="M3 9 L61 9" stroke="#fff8e7" stroke-width="5.2" stroke-dasharray="1.2 7.5"/>
+        </svg>
+        <span>Main railway — click for the route</span>
+      </div>
+      <div class="legend-row">
+        <svg viewBox="0 0 64 18" class="legend-line" aria-hidden="true">
+          <path d="M3 9 L61 9" stroke="#2f4052" stroke-width="1.8" opacity=".75"/>
+          <path d="M3 9 L61 9" stroke="#ffc93c" stroke-width="2.3" stroke-dasharray="2.2 12.8" stroke-linecap="round"/>
+          <circle cx="32" cy="9" r="4.6" fill="#f6ecd6" stroke="#3b2d1f" stroke-width=".9"/>
+          <text x="32" y="11.3" text-anchor="middle" font-size="7" font-weight="700" fill="#2a2118">⚡</text>
+        </svg>
+        <span>Power link — yellow pulse = power flow</span>
+      </div>
+      <div class="legend-plants">
+        ${(['nuclear', 'hydro', 'wind', 'solar', 'fossil'] as PlantType[]).map((t) => `<div class="legend-plant">${legendIcon(t)}<span>${PLANT_TYPE_LABEL[t]}</span></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="stat-strip">${euCount} countries · ${ROUTES.length} main routes · ${GRID_LINKS.length} power links · ${PLANTS.length} plants</div>
+    <div class="footnote">A curated cartoon, not a complete network. Geography from Natural Earth; plant and grid figures are approximate. Not for navigation.</div>
+  </div>`;
+}
+
+// ---------- interaction ----------
+
+type Item =
+  | { kind: 'route'; route: Route }
+  | { kind: 'grid'; link: GridLink }
+  | { kind: 'plant'; plant: Plant }
+  | { kind: 'country'; country: Country };
+
+const routesById = new Map(ROUTES.map((r) => [r.id, r]));
+const gridById = new Map(GRID_LINKS.map((g) => [g.id, g]));
+const plantsById = new Map(PLANTS.map((p) => [p.id, p]));
+const countriesById = new Map(COUNTRIES.map((c) => [c.id, c]));
+
+function itemFromElement(el: Element | null): Item | null {
+  if (el === null) return null;
+  const holder = el.closest('[data-kind]');
+  if (holder === null) return null;
+  const kind = holder.getAttribute('data-kind');
+  const id = holder.getAttribute('data-id');
+  if (kind === null || id === null) return null;
+  if (kind === 'route') {
+    const route = routesById.get(id);
+    return route ? { kind: 'route', route } : null;
+  }
+  if (kind === 'grid') {
+    const link = gridById.get(id);
+    return link ? { kind: 'grid', link } : null;
+  }
+  if (kind === 'plant') {
+    const plant = plantsById.get(id);
+    return plant ? { kind: 'plant', plant } : null;
+  }
+  if (kind === 'country') {
+    const country = countriesById.get(id);
+    return country ? { kind: 'country', country } : null;
+  }
+  return null;
+}
+
+function tipFor(item: Item): { title: string; sub: string } {
+  if (item.kind === 'route') {
+    return { title: item.route.name, sub: item.route.tag };
+  }
+  if (item.kind === 'grid') {
+    return {
+      title: item.link.name,
+      sub: `${item.link.kind === 'hvdc' ? 'HVDC interconnector' : 'AC corridor'} · ${item.link.gw}`,
+    };
+  }
+  if (item.kind === 'plant') {
+    return {
+      title: item.plant.name,
+      sub: `${PLANT_TYPE_LABEL[item.plant.type]} · ${item.plant.cap}`,
+    };
+  }
+  return { title: item.country.name, sub: countryStatus(item.country) };
+}
+
+function infoFor(item: Item): { chip: string; title: string; sub: string; body: string } {
+  if (item.kind === 'route') {
+    const r = item.route;
+    const first = PLACES[r.cities[0]!]?.name ?? r.cities[0]!;
+    const last = PLACES[r.cities[r.cities.length - 1]!]?.name ?? r.cities[r.cities.length - 1]!;
+    const chip = `<span class="info-chip route-chip" style="background:${r.color}"></span>`;
+    return {
+      chip,
+      title: r.name,
+      sub: `${r.tag} · ${first} → ${last}`,
+      body: r.desc,
+    };
+  }
+  if (item.kind === 'grid') {
+    const g = item.link;
+    const chip = `<span class="info-chip grid-chip">⚡</span>`;
+    return {
+      chip,
+      title: g.name,
+      sub: `${g.kind === 'hvdc' ? 'HVDC interconnector' : 'AC cross-border corridor'} · ${g.gw}`,
+      body: `${g.desc} Ends: ${place(g.from).name} – ${place(g.to).name}.`,
+    };
+  }
+  if (item.kind === 'plant') {
+    const p = item.plant;
+    const chip = `<span class="info-chip plant-chip">${legendIcon(p.type)}</span>`;
+    return {
+      chip,
+      title: p.name,
+      sub: `${PLANT_TYPE_LABEL[p.type]} · ${p.cap}`,
+      body: p.desc,
+    };
+  }
+  const c = item.country;
+  const chip = `<span class="info-chip country-chip ${c.eligible ? 'eu' : 'ctx'}">${c.id === 'GBR' ? '★' : '●'}</span>`;
+  return {
+    chip,
+    title: c.name,
+    sub: countryStatus(c),
+    body: countryNote(c),
+  };
+}
+
+function app(): void {
+  const root = document.querySelector<HTMLElement>('#app');
+  if (root === null) throw new Error('Missing #app');
+
+  root.innerHTML = `
+    <div class="shell">
+      <section class="map-card">
+        <div class="map-stamp">main lines only · not to scale</div>
+        <svg id="map" class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cartoon map of Europe with railways, power grid and power plants" xmlns:xlink="http://www.w3.org/1999/xlink">
+          ${buildMapSvg()}
+        </svg>
+      </section>
+      <aside class="panel">${panelMarkup()}</aside>
+    </div>
+    <div id="tip" class="tip" role="status" aria-live="polite"></div>
+  `;
+
+  const svg = document.querySelector<SVGSVGElement>('#map');
+  const info = document.querySelector<HTMLElement>('#info');
+  const tip = document.querySelector<HTMLElement>('#tip');
+  if (svg === null || info === null || tip === null) throw new Error('Map failed to initialise');
+
+  placeGridIcons(svg);
+
+  let selectedEl: Element | null = null;
+  let selectedItem: Item | null = null;
+  let hoverEl: Element | null = null;
+
+  const defaultInfo = () => {
+    info.innerHTML = `
+      <div class="info-head">
+        <span class="info-chip big-star">✦</span>
+        <div><h2>Pick a route, a plant or a power link</h2><div class="sub">Hover for a quick look; click for the story.</div></div>
+      </div>
+      <p>Every line here is a real main corridor, simplified for a cartoon. Greyed-out countries are outside the EU-plus-friends club.</p>
+      <div class="info-actions">
+        <button class="mini-btn" id="random-btn" type="button">✦ Surprise me</button>
+      </div>`;
+  };
+  defaultInfo();
+
+  const renderInfo = (item: Item) => {
+    const d = infoFor(item);
+    info.innerHTML = `
+      <div class="info-head">
+        ${d.chip}
+        <div><h2>${d.title}</h2><div class="sub">${d.sub}</div></div>
+      </div>
+      <p>${d.body}</p>
+      <div class="info-actions">
+        <button class="mini-btn" id="random-btn" type="button">✦ Surprise me</button>
+        <button class="mini-btn ghost" id="clear-btn" type="button">Clear</button>
+      </div>`;
+  };
+
+  const clearSelection = () => {
+    if (selectedEl !== null) selectedEl.classList.remove('selected');
+    selectedEl = null;
+    selectedItem = null;
+    defaultInfo();
+  };
+
+  const selectItem = (item: Item, el: Element) => {
+    if (selectedEl !== null) selectedEl.classList.remove('selected');
+    selectedEl = el;
+    selectedItem = item;
+    el.classList.add('selected');
+    renderInfo(item);
+  };
+
+  const randomPick = () => {
+    const pool: { item: Item; el: Element }[] = [];
+    for (const g of svg.querySelectorAll<Element>('[data-kind="route"]')) {
+      const item = itemFromElement(g);
+      if (item) pool.push({ item, el: g });
+    }
+    for (const g of svg.querySelectorAll<Element>('[data-kind="grid"]')) {
+      const item = itemFromElement(g);
+      if (item) pool.push({ item, el: g });
+    }
+    for (const g of svg.querySelectorAll<Element>('[data-kind="plant"]')) {
+      const item = itemFromElement(g);
+      if (item) pool.push({ item, el: g });
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick !== undefined) {
+      selectItem(pick.item, pick.el);
+      if (selectedItem !== null) renderInfo(selectedItem);
+    }
+  };
+
+  // layer toggles
+  const layerMap: Record<string, string> = {
+    rail: 'hide-rail',
+    grid: 'hide-grid',
+    plants: 'hide-plants',
+    labels: 'hide-labels',
+    trains: 'hide-trains',
+  };
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.layer-btn')) {
+    btn.addEventListener('click', () => {
+      const layer = btn.dataset.layer;
+      if (layer === undefined) return;
+      const cls = layerMap[layer];
+      if (cls === undefined) return;
+      const hidden = svg.classList.toggle(cls);
+      btn.setAttribute('aria-pressed', String(!hidden));
+      btn.classList.toggle('off', hidden);
+    });
+  }
+
+  // map hover + tooltip
+  const showTip = (item: Item, x: number, y: number) => {
+    const t = tipFor(item);
+    tip.innerHTML = `<strong>${t.title}</strong><span>${t.sub}</span>`;
+    tip.classList.add('show');
+    const pad = 14;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    let left = x + pad;
+    let top = y - h - pad;
+    if (left + w > window.innerWidth - 8) left = x - w - pad;
+    if (top < 8) top = y + pad;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  };
+
+  const hideTip = () => tip.classList.remove('show');
+
+  const onPointer = (e: PointerEvent) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const item = itemFromElement(target);
+    if (item === null) {
+      hoverEl = null;
+      hideTip();
+      return;
+    }
+    const holder = target!.closest('[data-kind]');
+    if (holder !== hoverEl) {
+      hoverEl = holder;
+    }
+    showTip(item, e.clientX, e.clientY);
+  };
+
+  svg.addEventListener('pointermove', onPointer);
+  svg.addEventListener('pointerdown', onPointer);
+  svg.addEventListener('pointerleave', () => {
+    hoverEl = null;
+    hideTip();
+  });
+
+  svg.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const item = itemFromElement(target);
+    if (item === null) {
+      clearSelection();
+      return;
+    }
+    const holder = target!.closest('[data-kind]');
+    if (holder !== null) {
+      selectItem(item, holder);
+      hideTip();
+    }
+  });
+
+  // buttons inside the info card (delegated because the card is re-rendered)
+  info.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target === null) return;
+    if (target.closest('#random-btn') !== null) {
+      randomPick();
+    } else if (target.closest('#clear-btn') !== null) {
+      clearSelection();
+    }
+  });
+
+  // keyboard: Enter/Space on focused map items would need focus; not required.
+  // Esc clears selection.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') clearSelection();
+  });
+
+  // Make sure every route/grid/plant place exists (fail loudly during development).
+  for (const r of ROUTES) for (const c of r.cities) if (PLACES[c] === undefined) throw new Error(`Missing city ${c} in route ${r.id}`);
+  for (const g of GRID_LINKS) {
+    if (PLACES[g.from] === undefined) throw new Error(`Missing grid node ${g.from} in ${g.id}`);
+    if (PLACES[g.to] === undefined) throw new Error(`Missing grid node ${g.to} in ${g.id}`);
+  }
+}
+
+app();
