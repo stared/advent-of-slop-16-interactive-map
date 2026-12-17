@@ -554,6 +554,10 @@ body {
   pointer-events: stroke;
 }
 
+.train {
+  pointer-events: none;
+}
+
 .route:hover .rail-casing {
   stroke-width: 8.6;
   opacity: 0.68;
@@ -631,6 +635,8 @@ body {
 
 .grid-link.selected .grid-pulse {
   stroke: #fff8e7;
+  stroke-width: 3.2;
+  animation-duration: 0.9s;
 }
 
 .grid-hit {
